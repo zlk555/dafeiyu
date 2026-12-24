@@ -25,7 +25,9 @@
     lastUpdateCheck: 0,
     lastTestOk: null,
     lastTestLatency: 0,
-    lastActiveId: ''
+    lastActiveId: '',
+    // Bumped for one-time settings migrations (v2: fill in the default GitHub update URL).
+    settingsVersion: 2
   };
 
   const MODELS = [
@@ -139,7 +141,19 @@
     try { const a = JSON.parse(NF.getAppInfo()); if (a && a.versionCode) state.appInfo = a; } catch (e) {}
     try {
       const saved = JSON.parse(NF.loadSettings() || '{}');
-      if (saved && typeof saved === 'object') state.settings = normalizeSettings(Object.assign({}, DEFAULT_SETTINGS, saved));
+      if (saved && typeof saved === 'object') {
+        let migrated = false;
+        // v2 migration: earlier builds saved an empty updateUrl; fill the now-published default once.
+        if (!saved.settingsVersion) {
+          if (DEFAULT_UPDATE_URL && !saved.updateUrl) saved.updateUrl = DEFAULT_UPDATE_URL;
+          saved.settingsVersion = 2;
+          migrated = true;
+        }
+        state.settings = normalizeSettings(Object.assign({}, DEFAULT_SETTINGS, saved));
+        if (migrated) saveSettings();
+      } else {
+        state.settings = Object.assign({}, DEFAULT_SETTINGS);
+      }
     } catch (e) { state.settings = Object.assign({}, DEFAULT_SETTINGS); }
     try {
       const raw = JSON.parse(NF.getConversations() || '[]');
@@ -184,6 +198,7 @@
     s.lastTestLatency = Number(s.lastTestLatency) || 0;
     if (!(s.lastTestOk === true || s.lastTestOk === false || s.lastTestOk === null)) s.lastTestOk = null;
     s.lastActiveId = typeof s.lastActiveId === 'string' ? s.lastActiveId : '';
+    s.settingsVersion = Number(s.settingsVersion) || 2;
     return s;
   }
 

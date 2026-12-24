@@ -137,7 +137,7 @@
   window.NF = {
     getAppInfo: function () { return JSON.stringify({ versionName: '1.0.0', versionCode: 1, packageName: 'com.dafeiyu.app' }); },
     loadSettings: function () { return JSON.stringify(settings); },
-    saveSettings: function (s) { try { settings = JSON.parse(s); } catch (e) {} },
+    saveSettings: function (s) { try { settings = JSON.parse(s); window.__mock = window.__mock || {}; window.__mock.lastSettings = settings; document.documentElement.setAttribute('data-test-saved-url', settings.updateUrl || ''); } catch (e) {} },
     getConversations: function () {
       const s = JSON.stringify(scene === 'wrapped' ? { schemaVersion: 1, conversations: conversations } : conversations);
       document.documentElement.setAttribute('data-test-convs', s.length + ':' + s.slice(0, 60));
