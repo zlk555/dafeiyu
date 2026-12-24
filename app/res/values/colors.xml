@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="windowBg">#000000</color>
+    <color name="iconBg">#FFFFFF</color>
+    <color name="accent">#4F77FF</color>
+</resources>

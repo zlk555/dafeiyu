@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#000000">
+<title>大肥鱼</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <div id="chatView" class="view">
+    <header class="appbar">
+      <button class="iconbtn" id="btnMenu" type="button" aria-label="会话列表">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M9.5 4v16"/></svg>
+      </button>
+      <div class="brand"><img class="logo" src="icon.png" alt=""><span>大肥鱼</span></div>
+      <button class="model-pill" id="modelPill" type="button" aria-label="切换模型">
+        <span class="dot"></span><span id="modelPillName">deepseek-flash</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button class="iconbtn" id="btnNewChatTop" type="button" aria-label="新建对话">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
+    </header>
+    <div id="updateBanner" class="update-banner" hidden>
+      <span class="ub-dot"></span><span id="updateBannerText"></span><button id="btnUpdateBanner" type="button">查看</button>
+    </div>
+    <main id="messages" class="messages"></main>
+    <button id="btnScrollBottom" class="scroll-bottom" type="button" aria-label="回到底部" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div id="compatHint" class="compat-hint" hidden>联网搜索 / 图片识别将自动使用 deepseek-flash</div>
+    <footer class="composer-wrap">
+      <div class="composer">
+        <div id="attachRow" class="attach-row" hidden></div>
+        <textarea id="input" rows="1" placeholder="给大肥鱼发送消息" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="row">
+          <button class="tool" id="btnWebSearch" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z"/></svg><span>联网搜索</span>
+          </button>
+          <button class="tool" id="btnThinking" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l1.9 5.1 5.1 1.9-5.1 1.9L12 16.5l-1.9-5.1L5 9.5l5.1-1.9L12 2.5z"/></svg><span>深度思考</span>
+          </button>
+          <button class="tool" id="btnDraw" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1.4 0 2.2-.9 2.2-2 0-.6-.2-1-.5-1.4-.3-.4-.4-.8-.4-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-8.6-9-8.6z"/><circle cx="7.5" cy="11.5" r="1.1"/><circle cx="10.5" cy="7.5" r="1.1"/><circle cx="15" cy="8" r="1.1"/></svg><span>绘图</span>
+          </button>
+          <button class="tool round" id="btnAttach" type="button" aria-label="添加图片">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 15l-5-5L5 20"/></svg>
+          </button>
+          <button class="send" id="btnSend" type="button" aria-label="发送">
+            <svg id="iconSend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="foot">内容由 AI 生成，请仔细甄别</div>
+    </footer>
+  </div>
+
+  <div id="drawerScrim" class="scrim"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <img class="logo" src="icon.png" alt="">
+      <span>大肥鱼</span>
+      <button class="close-btn" id="btnDrawerClose" type="button" aria-label="关闭">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <button class="new-chat" id="btnNewChat" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>新建对话
+    </button>
+    <div class="search-mini">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="convSearch" type="search" placeholder="搜索会话" autocomplete="off">
+    </div>
+    <div class="nav" id="convList"></div>
+    <div class="drawer-foot" id="drawerFoot"></div>
+  </aside>
+
+  <section id="settingsPage" class="page" aria-hidden="true">
+    <div class="page-head">
+      <button class="iconbtn" id="btnSettingsBack" type="button" aria-label="返回">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <span class="page-title">设置</span>
+      <button class="done" id="btnSettingsDone" type="button">完成</button>
+    </div>
+    <div class="page-body" id="settingsBody"></div>
+  </section>
+
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" hidden></div>
+  <div id="imagePreview" class="image-preview" hidden>
+    <img id="imagePreviewImg" alt="图片预览">
+    <button class="preview-close" id="btnPreviewClose" type="button" aria-label="关闭">×</button>
+  </div>
+</div>
+<script src="lib/marked.min.js"></script>
+<script src="lib/purify.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
