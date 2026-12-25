@@ -1898,6 +1898,7 @@
       if (latEl) latEl.textContent = res.ok && res.latency ? ('延迟 ' + res.latency + ' ms') : '';
       refreshSettingsView(true);
     }
+    if (res.ok && state.settingsOpen) fetchBalance(false);
     if (!res.ok) toast('连接失败：' + (res.message || '未知错误'));
   };
 

@@ -27,7 +27,7 @@
 | 签名证书 DN | `CN=DaFeiYu, OU=Personal, O=DaFeiYu, L=Beijing, ST=Beijing, C=CN` |
 | 签名证书 SHA-1（如页面要求） | `2951a0b96ddba4e78b6b1430bdfc9f600e492626` |
 | 版本 | `1.1.0`（versionCode `2`） |
-| APK SHA-256 | `e45c9d127b8675dd9d76f4f7bd59a778aac8f888c20858b089ddf258140ead87` |
+| APK SHA-256 | `1425b3e00887557b724fbbf8a2e1a63aa7243a91f2a8a63418d1ab4ca1c61a87` |
 | 发布 APK | <https://github.com/zlk555/dafeiyu-updates/releases/download/v1.1.0/dafeiyu-1.1.0.apk> |
 | 源码 | <https://github.com/zlk555/dafeiyu> |
 
