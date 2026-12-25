@@ -148,6 +148,16 @@
     setApiKey: function (k) { keyInfo = { hasKey: true, mask: 'sk-••••••••••••••••' + String(k).slice(-4) }; return JSON.stringify({ ok: true, mask: keyInfo.mask }); },
     clearApiKey: function () { keyInfo = { hasKey: false, mask: '' }; },
     testConnection: function () { later(function () { if (window.__onTestResult) window.__onTestResult({ ok: true, message: '连接成功', latency: 286 }); }, 300); },
+    fetchBalance: function () {
+      window.__mock = window.__mock || {};
+      window.__mock.balanceCalls = (window.__mock.balanceCalls || 0) + 1;
+      later(function () {
+        if (window.__onBalance) window.__onBalance({
+          ok: true, isAvailable: true, latency: 180,
+          balances: [{ currency: 'CNY', total: '12.34', granted: '2.34', toppedUp: '10.00' }]
+        });
+      }, 250);
+    },
     getSystemTheme: function () { return 'dark'; },
     sendMessage: function (reqId, payload) { try { window.__mock = window.__mock || {}; window.__mock.lastReqId = reqId; window.__lastPayload = JSON.parse(payload); window.__payloads = window.__payloads || []; window.__payloads.push(window.__lastPayload); } catch (e) {} simulateStream(reqId, payload); },
     abort: function (reqId) { aborted[reqId] = true; },

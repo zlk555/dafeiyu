@@ -43,6 +43,7 @@
   ];
 
   const ICON = {
+    wallet: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 015.5 5H18a2 2 0 012 2v11a2 2 0 01-2 2H5.5A2.5 2.5 0 013 17.5z"/><path d="M3 8h15"/><path d="M16 12.5h4v3h-4a1.5 1.5 0 010-3z"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
     stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l1.9 5.1 5.1 1.9-5.1 1.9L12 16.5l-1.9-5.1L5 9.5l5.1-1.9L12 2.5z"/></svg>',
@@ -66,6 +67,7 @@
     activeId: null,
     appInfo: { versionName: '1.0.0', versionCode: 1, packageName: 'com.dafeiyu.app' },
     keyInfo: { hasKey: false, mask: '' },
+    balance: { status: 'idle', data: null, message: '', at: 0 },
     attachments: [],
     pickPending: false,
     streaming: null,
@@ -297,6 +299,7 @@
     catch (e) { return { ok: false, error: '保存失败：本地安全存储不可用' }; }
     if (res && res.ok) {
       state.keyInfo = { hasKey: true, mask: res.mask || '' };
+      state.balance = { status: 'idle', data: null, message: '', at: 0 };
       state.settings.lastTestOk = null;
       state.settings.lastTestLatency = 0;
       saveSettings();
@@ -427,6 +430,7 @@
     els.drawerFoot.innerHTML = '<span class="wait-icon">' + ICON.key + '</span>' +
       '<div class="who"><div class="l1"><span class="' + dotCls + '"></span>' + esc(label) + '</div>' +
       '<div class="l2">' + esc(has ? (state.keyInfo.mask + ' · 本机加密') : '点击右侧齿轮设置') + '</div></div>' +
+      '<button class="gear wallet" type="button" data-act="open-settings" aria-label="余额与充值" title="余额与充值">' + ICON.wallet + '</button>' +
       '<button class="gear" type="button" data-act="open-settings" aria-label="设置">' + ICON.gear + '</button>';
   }
   function newChat() {
@@ -491,6 +495,61 @@
     try { NF.exportText(fn, JSON.stringify(data, null, 2)); } catch (e) { toast('无法导出：' + (e.message || e)); }
   }
 
+  /* ---------------- balance & recharge ---------------- */
+  function currencySymbol(c) {
+    if (c === 'USD') return '$';
+    if (c === 'CNY') return '¥';
+    return c ? (c + ' ') : '';
+  }
+  function fmtAmount(v) {
+    const n = Number(v);
+    return isFinite(n) ? n.toFixed(2) : String(v == null ? '0.00' : v);
+  }
+  function balanceView() {
+    const has = state.keyInfo.hasKey;
+    const b = state.balance || { status: 'idle' };
+    let value = '尚未查询', detail = '', badge = '', when = '';
+    if (!has) {
+      value = '未配置 API Key';
+    } else if (b.status === 'loading') {
+      value = '查询中…';
+    } else if (b.status === 'error') {
+      value = '查询失败';
+      detail = b.message || '';
+      badge = '<span class="status-bad"><i></i>失败</span>';
+      when = b.at ? ('更新于 ' + fmtTime(b.at)) : '';
+    } else if (b.status === 'ok' && b.data) {
+      const list = Array.isArray(b.data.balances) ? b.data.balances : [];
+      if (list.length) {
+        value = list.map(x => currencySymbol(x.currency) + fmtAmount(x.total)).join(' · ');
+        detail = list.map(x => (x.currency || '余额') + '：充值 ' + currencySymbol(x.currency) + fmtAmount(x.toppedUp) + ' · 赠送 ' + currencySymbol(x.currency) + fmtAmount(x.granted)).join(' ｜ ');
+      } else {
+        value = '暂无余额信息';
+      }
+      if (b.data.isAvailable === false) badge = '<span class="status-bad"><i></i>余额不足</span>';
+      else if (list.length) badge = '<span class="status-ok"><i></i>可用</span>';
+      when = b.at ? ('更新于 ' + fmtTime(b.at)) : '';
+    }
+    return { value: value, detail: detail, badge: badge, when: when };
+  }
+  function fetchBalance(manual) {
+    if (!state.keyInfo.hasKey) {
+      if (manual) { toast('请先填写 API Key'); openKeyModal(); }
+      return;
+    }
+    if (state.balance.status === 'loading') return;
+    state.balance.status = 'loading';
+    state.balance.message = '';
+    refreshSettingsView(true);
+    try { NF.fetchBalance(); }
+    catch (e) {
+      state.balance.status = 'error';
+      state.balance.message = '无法发起查询：' + (e && e.message ? e.message : e);
+      state.balance.at = now();
+      refreshSettingsView(true);
+    }
+  }
+
   /* ---------------- settings page ---------------- */
   function openSettings() {
     closeDrawer();
@@ -499,6 +558,9 @@
     els.settingsPage.classList.add('show');
     els.settingsPage.setAttribute('aria-hidden', 'false');
     renderSettings();
+    if (state.keyInfo.hasKey && state.balance.status !== 'loading' && (now() - (state.balance.at || 0) > 15000)) {
+      fetchBalance(false);
+    }
   }
   function closeSettings() {
     state.settingsOpen = false;
@@ -544,6 +606,7 @@
       [['dark', '深色'], ['light', '浅色'], ['system', '跟随系统']].map(([v, l]) =>
         '<button type="button" data-act="theme" data-val="' + v + '" class="' + (s.theme === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
     const toggle = (key, on, label) => '<button class="toggle ' + (on ? 'on' : '') + '" type="button" data-act="toggle-setting" data-key="' + key + '" aria-label="' + label + '"></button>';
+    const bv = balanceView();
 
     els.settingsBody.innerHTML =
       '<div class="sec-label">API 密钥</div>' +
@@ -553,6 +616,16 @@
       '<button class="btn ghost" type="button" data-act="open-key-modal">' + (has ? '更换密钥' : '填写密钥') + '</button>' +
       '<span class="lat" id="settingsLatency">' + esc(lat) + '</span></div></div>' +
       '<div class="sec-note">' + ICON.lock + '<span>密钥使用 Android Keystore (AES-GCM) 加密，仅保存在本机；只会发送到 api.deepseek.com。</span></div>' +
+
+      '<div class="sec-label">余额与充值</div>' +
+      '<div class="card"><div class="srow"><span class="key-icon">' + ICON.wallet + '</span>' +
+      '<div class="key-meta"><div class="k">DeepSeek API 余额</div><div class="v bal-v">' + esc(bv.value) + '</div>' +
+      (bv.detail ? '<div class="bal-detail">' + esc(bv.detail) + '</div>' : '') + '</div>' + bv.badge + '</div>' +
+      '<div class="btn-row"><button class="btn" type="button" data-act="refresh-balance"' + (has && state.balance.status !== 'loading' ? '' : ' disabled') + '>' + (state.balance.status === 'loading' ? '查询中…' : '刷新余额') + '</button>' +
+      '<button class="btn ghost" type="button" data-act="open-usage">用量 / 账单</button>' +
+      '<button class="btn primary" type="button" data-act="open-topup">去充值</button>' +
+      '<span class="lat">' + esc(bv.when) + '</span></div></div>' +
+      '<div class="sec-note">' + ICON.info + '<span>余额通过 DeepSeek 官方接口 /user/balance 查询，按金额（CNY/USD）显示；DeepSeek 按 token 用量计费。充值与账单会跳转到 platform.deepseek.com 官方网页，支付需在该网页完成。</span></div>' +
 
       '<div class="sec-label">模型</div>' +
       '<div class="card">' + modelRows + effortHtml + '</div>' +
@@ -1344,6 +1417,7 @@
     toast('API Key 已保存');
     updateComposer();
     refreshSettingsView(true);
+    if (state.settingsOpen) fetchBalance(false);
     maybeAutoUpdate();
   }
   function testKeyAction() {
@@ -1611,6 +1685,13 @@
       case 'save-key': saveKeyFromModal(); return true;
       case 'test-key': testKeyAction(); return true;
       case 'open-key-modal': openKeyModal(); return true;
+      case 'refresh-balance': fetchBalance(true); return true;
+      case 'open-topup':
+        try { NF.openUrl('https://platform.deepseek.com/top_up'); } catch (err) {}
+        return true;
+      case 'open-usage':
+        try { NF.openUrl('https://platform.deepseek.com/usage'); } catch (err) {}
+        return true;
       case 'model-select': {
         const m = el.getAttribute('data-model');
         if (m === 'deepseek-flash' || m === 'deepseek-v4-pro') {
@@ -1818,6 +1899,15 @@
       refreshSettingsView(true);
     }
     if (!res.ok) toast('连接失败：' + (res.message || '未知错误'));
+  };
+
+  window.__onBalance = function (res) {
+    res = res || {};
+    const at = now();
+    if (res.ok) state.balance = { status: 'ok', data: res, message: '', at: at };
+    else state.balance = { status: 'error', data: null, message: res.message || '查询失败', at: at };
+    if (state.settingsOpen) refreshSettingsView(true);
+    if (!res.ok) toast('余额查询失败：' + (res.message || '未知错误'));
   };
 
   window.__onImagePicked = function (obj) {

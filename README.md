@@ -1,6 +1,6 @@
 # 大肥鱼 · DeepSeek Chat for Android
 
-一个类似 Chatbox 的轻量 Android 聊天客户端：**只接入 DeepSeek 官方 API**，支持流式对话、思考过程、联网搜索与引用、图片理解、SVG 绘图并导出 PNG、本地会话历史、深浅主题，以及基于 GitHub 的应用内更新。
+一个类似 Chatbox 的轻量 Android 聊天客户端：**只接入 DeepSeek 官方 API**，支持流式对话、思考过程、联网搜索与引用、图片理解、SVG 绘图并导出 PNG、本地会话历史、API 余额查询与官方充值入口、深浅主题，以及基于 GitHub 的应用内更新。
 
 > 这是一个非官方个人客户端，与 DeepSeek 官方无关；使用需自备 DeepSeek API Key，并遵守 DeepSeek 开放平台协议。按需求**不包含 skills 系统**。
 
@@ -12,7 +12,7 @@
 |---|---|
 | 应用名 | 大肥鱼 |
 | 包名 | `com.dafeiyu.app` |
-| 版本 | 1.0.0（versionCode 1） |
+| 版本 | 1.1.0（versionCode 2） |
 | minSdk / targetSdk | 29（Android 10）/ 36（Android 16） |
 | 架构 | 任意（纯 Java + WebView，无原生 so） |
 | APK 体积 | 约 0.6 MB |
@@ -32,12 +32,13 @@
 - **创建简单图像**：DeepSeek API 没有图像生成模型，因此走「模型输出 SVG → 应用内渲染 → 保存 PNG」路线，适合图表、流程图、简笔画、海报卡片。聊天中「绘图」按钮会强化 SVG 输出指令；模型输出的 ```svg 代码块自动渲染成图片，点「保存图片」存到相册 `Pictures/大肥鱼`。**不是扩散模型那种照片级绘画。**
 - **会话历史**：本地保存（`conversations.json`，带 `schemaVersion`），左侧抽屉按时间分组、搜索、重命名、删除；支持导出 JSON。
 - **API Key 安全**：用 Android Keystore 的 AES-256-GCM 加密后保存在本机 SharedPreferences；界面只显示掩码；明文只会在请求时用于 `x-api-key` 头发送给 `api.deepseek.com`。
+- **余额与充值**：设置页新增「余额与充值」，通过官方 `GET /user/balance` 查询账户金额（总额 / 充值余额 / 赠送余额）与可用状态；「去充值」和「用量 / 账单」会跳转到 platform.deepseek.com 官方网页（支付在网页完成）。抽屉底部新增钱包图标入口；打开设置时会自动刷新一次余额。
 - **主题**：深色 / 浅色 / 跟随系统；状态栏图标颜色自动适配。
 - **应用内更新**：读取 HTTPS 上的 `update.json`，下载 APK，校验 SHA-256、包名、版本号与签名证书（必须与已安装版本一致），用户确认后交给系统 PackageInstaller 覆盖安装；不静默下载/安装。支持启动时每天最多一次静默检查（只提示，不自动装）。
 
 ## 安装（ColorOS 17 / Android 17）
 
-最新 APK 下载：[Releases](https://github.com/zlk555/dafeiyu-updates/releases)（本机构建输出：`build/dafeiyu-1.0.0.apk`）。
+最新 APK 下载：[Releases](https://github.com/zlk555/dafeiyu-updates/releases)（本机构建输出：`build/dafeiyu-1.1.0.apk`）。
 
 - 源码仓库：[zlk555/dafeiyu](https://github.com/zlk555/dafeiyu)
 - 更新仓库：[zlk555/dafeiyu-updates](https://github.com/zlk555/dafeiyu-updates)
@@ -46,7 +47,7 @@
 2. 若系统提示「开发者验证 / 未经验证的应用」：这是 Android 17 / ColorOS 17 的新机制。可尝试在系统设置中关闭安全安装增强/验证后重试，或使用电脑执行（ADB 安装通常不受该弹窗影响）：
 
    ```bash
-   adb install -r dafeiyu-1.0.0.apk
+   adb install -r dafeiyu-1.1.0.apk
    ```
 
 3. 首次打开会弹出欢迎页：填写 DeepSeek API Key（可在 [platform.deepseek.com](https://platform.deepseek.com/api_keys) 获取）→「保存并开始」。
@@ -55,7 +56,7 @@
 
 ### Android 开发者验证（有限范围分发）
 
-如需在已启用 Android 开发者验证的地区/设备上通过邀请安装，可参考 [有限范围分发办理指南](docs/android-developer-verification.md)：该账号免费、无需身份证件，最多可邀请 50 台设备；指南内含大肥鱼 v1.0.0 的包名、签名证书 SHA-256 与逐步操作说明。（中国大陆当前不在首批强制执行地区，ADB 安装不受影响。）
+如需在已启用 Android 开发者验证的地区/设备上通过邀请安装，可参考 [有限范围分发办理指南](docs/android-developer-verification.md)：该账号免费、无需身份证件，最多可邀请 50 台设备；指南内含大肥鱼 v1.1.0 的包名、签名证书 SHA-256 与逐步操作说明。（中国大陆当前不在首批强制执行地区，ADB 安装不受影响。）
 
 ### 权限
 
@@ -67,6 +68,7 @@
 
 - 输入框下方三个开关：**联网搜索**、**深度思考**、**绘图**；右侧图片按钮添加图片。
 - 顶部模型胶囊点击可切换模型与思考强度。
+- 设置页「余额与充值」可查看 DeepSeek API 余额，并通过「去充值」「用量 / 账单」进入官方网页。
 - 欢迎页快捷入口：查热点（联网）、看懂图片（选图）、画一只肥鱼（开启绘图）、写代码。
 - 「绘图」模式只影响系统提示词；任何时候模型输出 ```svg 代码块或 SVG 直接开头的代码块都会被渲染为图片。
 - 联网搜索工具本身按官方计费规则（自 2026-11-18 起服务端搜索/抓取的调用不单独计费，搜索结果拼进上下文按 token 计费），详见 [DeepSeek 定价页](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)。
@@ -122,7 +124,7 @@
 - 发布版本的 keystore 由维护者本地保存（`signing/dafeiyu-release.jks`，PKCS12，alias `dafeiyu`），**不随本仓库分发**。构建时用环境变量提供口令：`KS_PASS=你的口令 bash scripts/build.sh`（key 口令不同时用 `KEY_PASS` 单独指定）。
 - 如果本机没有 keystore，构建脚本会在 `signing/` 下生成一把新的；请立即备份。**换密钥或卸载重装后，新包无法覆盖旧包，本地会话会丢失。**
 - 所有版本必须使用同一把密钥；应用内更新会校验新 APK 的签名证书与当前安装包一致，拒绝任何签名不一致的更新包。
-- 已发布 v1.0.0 的签名证书 SHA-256：`49fae2fd46a1b2a0693a85055118fcf1716fdf2fd7719da76da73a4fe31eedfe`（用 `apksigner verify --print-certs` 核对）。
+- 已发布版本的签名证书 SHA-256：`49fae2fd46a1b2a0693a85055118fcf1716fdf2fd7719da76da73a4fe31eedfe`（用 `apksigner verify --print-certs` 核对）。
 - **不要提交 `signing/`、`toolchain/`、`build/` 和本机测试产物**（见 `.gitignore`）。
 
 ## 构建
@@ -131,7 +133,7 @@
 
 ```bash
 KS_PASS=你的口令 bash scripts/build.sh
-# 输出 build/dafeiyu-1.0.0.apk
+# 输出 build/dafeiyu-1.1.0.apk
 ```
 
 需要：

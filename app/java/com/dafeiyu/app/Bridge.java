@@ -116,6 +116,11 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public void fetchBalance() {
+        api.fetchBalance();
+    }
+
+    @JavascriptInterface
     public String getSystemTheme() {
         return act.getSystemTheme();
     }

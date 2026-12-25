@@ -297,6 +297,7 @@ svg { display: block; }
 .red-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--danger); flex: none; }
 .who .l2 { font-size: 10px; color: var(--muted); margin-top: 2px; font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .drawer-foot .gear { width: 34px; height: 34px; border: 0; background: transparent; display: grid; place-items: center; color: var(--text-2); flex: none; cursor: pointer; padding: 0; }
+.drawer-foot .gear.wallet { color: var(--accent-ink); }
 
 /* ---------- settings page ---------- */
 .page { position: absolute; inset: 0; background: var(--bg); z-index: 30; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .22s ease; visibility: hidden; }
@@ -315,6 +316,8 @@ svg { display: block; }
 .key-meta { flex: 1; min-width: 0; }
 .key-meta .k { font-size: 10.5px; color: var(--muted); }
 .key-meta .v { font-size: 12.5px; color: var(--text); font-family: Consolas, monospace; letter-spacing: .02em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.key-meta .bal-v { white-space: normal; overflow: visible; text-overflow: clip; font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.35; }
+.bal-detail { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.45; word-break: break-word; }
 .status-ok, .status-bad { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 650; white-space: nowrap; flex: none; }
 .status-ok { background: rgba(53,199,137,.1); border: 1px solid rgba(53,199,137,.28); color: var(--green); }
 .status-ok i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }

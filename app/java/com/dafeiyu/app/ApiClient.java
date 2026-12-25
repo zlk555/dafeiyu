@@ -284,6 +284,65 @@ class ApiClient {
         });
     }
 
+    /** GET https://api.deepseek.com/user/balance — official balance endpoint (no token usage). */
+    void fetchBalance() {
+        pool.execute(() -> {
+            JSONObject res = new JSONObject();
+            HttpURLConnection c = null;
+            long t0 = System.currentTimeMillis();
+            try {
+                String key = secure.getApiKey();
+                if (key == null || key.trim().isEmpty()) throw new Exception("未配置 API Key");
+                c = (HttpURLConnection) new URL("https://api.deepseek.com/user/balance").openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(20000);
+                c.setRequestProperty("Authorization", "Bearer " + key.trim());
+                c.setRequestProperty("Accept", "application/json");
+                c.setRequestProperty("User-Agent", "DaFeiYu-Android/1.0");
+                int code = c.getResponseCode();
+                String body = "";
+                try (InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream()) {
+                    if (is != null) body = Util.readAll(is);
+                } catch (Exception ignored) {}
+                if (code == 200) {
+                    JSONObject o = new JSONObject(body);
+                    res.put("ok", true);
+                    res.put("isAvailable", o.optBoolean("is_available", false));
+                    JSONArray infos = o.optJSONArray("balance_infos");
+                    JSONArray balances = new JSONArray();
+                    if (infos != null) {
+                        for (int i = 0; i < infos.length(); i++) {
+                            JSONObject info = infos.optJSONObject(i);
+                            if (info == null) continue;
+                            JSONObject b = new JSONObject();
+                            b.put("currency", info.optString("currency", ""));
+                            b.put("total", info.optString("total_balance", "0"));
+                            b.put("granted", info.optString("granted_balance", "0"));
+                            b.put("toppedUp", info.optString("topped_up_balance", "0"));
+                            balances.put(b);
+                        }
+                    }
+                    res.put("balances", balances);
+                    res.put("latency", System.currentTimeMillis() - t0);
+                } else if (code == 401) {
+                    res.put("ok", false);
+                    res.put("message", "API Key 无效或已过期（HTTP 401）");
+                } else {
+                    res.put("ok", false);
+                    res.put("message", "查询余额失败（HTTP " + code + "）：" + extractError(body));
+                }
+            } catch (Exception e) {
+                try {
+                    res.put("ok", false);
+                    res.put("message", networkMessage(e));
+                } catch (Exception ignored) {}
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            js("window.__onBalance&&window.__onBalance(" + res + ")");
+        });
+    }
+
     static String extractError(String body) {
         if (body == null) return "";
         try {
