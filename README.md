@@ -1,6 +1,6 @@
 # 大肥鱼 · DeepSeek Chat for Android
 
-一个类似 Chatbox 的轻量 Android 聊天客户端：**只接入 DeepSeek 官方 API**，支持流式对话、思考过程、联网搜索与引用、图片理解、SVG 绘图并导出 PNG、本地会话历史、API 余额查询与官方充值入口、深浅主题，以及基于 GitHub 的应用内更新。
+一个类似 Chatbox 的轻量 Android 聊天客户端：**只接入 DeepSeek 官方 API**，支持流式对话、思考过程、联网搜索与引用、图片理解、SVG 绘图并导出 PNG、本地会话历史、API 余额查询与官方充值入口、每轮花费估算与余额/上下文提醒、深浅主题，以及基于 GitHub 的应用内更新。
 
 > 这是一个非官方个人客户端，与 DeepSeek 官方无关；使用需自备 DeepSeek API Key，并遵守 DeepSeek 开放平台协议。按需求**不包含 skills 系统**。
 
@@ -12,7 +12,7 @@
 |---|---|
 | 应用名 | 大肥鱼 |
 | 包名 | `com.dafeiyu.app` |
-| 版本 | 1.1.0（versionCode 2） |
+| 版本 | 1.2.0（versionCode 3） |
 | minSdk / targetSdk | 29（Android 10）/ 36（Android 16） |
 | 架构 | 任意（纯 Java + WebView，无原生 so） |
 | APK 体积 | 约 0.6 MB |
@@ -33,12 +33,14 @@
 - **会话历史**：本地保存（`conversations.json`，带 `schemaVersion`），左侧抽屉按时间分组、搜索、重命名、删除；支持导出 JSON。
 - **API Key 安全**：用 Android Keystore 的 AES-256-GCM 加密后保存在本机 SharedPreferences；界面只显示掩码；明文只会在请求时用于 `x-api-key` 头发送给 `api.deepseek.com`。
 - **余额与充值**：设置页新增「余额与充值」，通过官方 `GET /user/balance` 查询账户金额（总额 / 充值余额 / 赠送余额）与可用状态；「去充值」和「用量 / 账单」会跳转到 platform.deepseek.com 官方网页（支付在网页完成）。抽屉底部新增钱包图标入口；打开设置时会自动刷新一次余额。
+- **本轮花费**：每次助手回复完成后，在该条回复下方显示「本次花费约 ¥…」，按 DeepSeek 官网单价 × 本轮 token 用量（未命中缓存输入 / 缓存命中输入 / 输出）计算；按北京时间区分高峰 / 空闲时段，并内置 2026–2027 年中国法定节假日。费用为客户端估算，实际以 DeepSeek 官方账单为准。
+- **提醒**：CNY 余额不足 ¥5 时，在输入框上方显示「大白饭要吃完啦」；最近一次请求估算的上下文 token 超过 1M 上限的 50% 时显示「上下文有点长了，接下来的对话会很贵喔」。两条提醒均使用 `#9980F6`。余额在每次对话结束、启动 App 和打开设置时后台查询；上下文用量按 API `message_start` 返回的输入 token 估算。
 - **主题**：深色 / 浅色 / 跟随系统；状态栏图标颜色自动适配。
 - **应用内更新**：读取 HTTPS 上的 `update.json`，下载 APK，校验 SHA-256、包名、版本号与签名证书（必须与已安装版本一致），用户确认后交给系统 PackageInstaller 覆盖安装；不静默下载/安装。支持启动时每天最多一次静默检查（只提示，不自动装）。
 
 ## 安装（ColorOS 17 / Android 17）
 
-最新 APK 下载：[Releases](https://github.com/zlk555/dafeiyu-updates/releases)（本机构建输出：`build/dafeiyu-1.1.0.apk`）。
+最新 APK 下载：[Releases](https://github.com/zlk555/dafeiyu-updates/releases)（本机构建输出：`build/dafeiyu-1.2.0.apk`）。
 
 - 源码仓库：[zlk555/dafeiyu](https://github.com/zlk555/dafeiyu)
 - 更新仓库：[zlk555/dafeiyu-updates](https://github.com/zlk555/dafeiyu-updates)
@@ -47,7 +49,7 @@
 2. 若系统提示「开发者验证 / 未经验证的应用」：这是 Android 17 / ColorOS 17 的新机制。可尝试在系统设置中关闭安全安装增强/验证后重试，或使用电脑执行（ADB 安装通常不受该弹窗影响）：
 
    ```bash
-   adb install -r dafeiyu-1.1.0.apk
+   adb install -r dafeiyu-1.2.0.apk
    ```
 
 3. 首次打开会弹出欢迎页：填写 DeepSeek API Key（可在 [platform.deepseek.com](https://platform.deepseek.com/api_keys) 获取）→「保存并开始」。
@@ -56,7 +58,7 @@
 
 ### Android 开发者验证（有限范围分发）
 
-如需在已启用 Android 开发者验证的地区/设备上通过邀请安装，可参考 [有限范围分发办理指南](docs/android-developer-verification.md)：该账号免费、无需身份证件，最多可邀请 50 台设备；指南内含大肥鱼 v1.1.0 的包名、签名证书 SHA-256 与逐步操作说明。（中国大陆当前不在首批强制执行地区，ADB 安装不受影响。）
+如需在已启用 Android 开发者验证的地区/设备上通过邀请安装，可参考 [有限范围分发办理指南](docs/android-developer-verification.md)：该账号免费、无需身份证件，最多可邀请 50 台设备；指南内含大肥鱼 v1.2.0 的包名、签名证书 SHA-256 与逐步操作说明。（中国大陆当前不在首批强制执行地区，ADB 安装不受影响。）
 
 ### 权限
 
@@ -133,7 +135,7 @@
 
 ```bash
 KS_PASS=你的口令 bash scripts/build.sh
-# 输出 build/dafeiyu-1.1.0.apk
+# 输出 build/dafeiyu-1.2.0.apk
 ```
 
 需要：

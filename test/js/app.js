@@ -10,6 +10,30 @@
   const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/zlk555/dafeiyu-updates/main/update.json';
   // Bump this only when the stored conversations schema changes; keep load logic backward compatible.
   const CONV_SCHEMA_VERSION = 1;
+  const CONTEXT_LIMIT = 1000000;
+  const CONTEXT_WARN_RATIO = 0.5;
+  // DeepSeek 官方定价（元 / 百万 tokens），来源 https://api-docs.deepseek.com/zh-cn/quick_start/pricing/
+  // 单次请求的计费时段按北京时间、以请求发出时刻估算；空闲时段为高峰时段价格的一半。
+  const MODEL_PRICES = {
+    'deepseek-flash': {
+      peak: { cacheHit: 0.04, cacheMiss: 2, output: 8 },
+      offpeak: { cacheHit: 0.02, cacheMiss: 1, output: 4 }
+    },
+    'deepseek-v4-pro': {
+      peak: { cacheHit: 0.30, cacheMiss: 9, output: 27 },
+      offpeak: { cacheHit: 0.15, cacheMiss: 4.5, output: 13.5 }
+    }
+  };
+  // 中国法定节假日（只列落在周一至周五的日期；依据国务院办公厅 2026/2027 年放假安排）。
+  // 未覆盖的年份仅按“周一至周五 + 时段”判断；官方规定周末一律为空闲时段。
+  const HOLIDAYS_CN = new Set([
+    '2026-01-01', '2026-01-02', '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19',
+    '2026-02-20', '2026-02-23', '2026-04-06', '2026-05-01', '2026-05-04', '2026-05-05',
+    '2026-06-19', '2026-09-25', '2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07',
+    '2027-01-01', '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11',
+    '2027-02-12', '2027-04-05', '2027-05-03', '2027-05-04', '2027-05-05', '2027-06-09',
+    '2027-09-15', '2027-10-01', '2027-10-04', '2027-10-05', '2027-10-06', '2027-10-07'
+  ]);
   const DRAW_PROMPT = '【绘图模式已开启】当用户要求你创作图像时，请直接输出一个完整、可独立渲染的 SVG 代码块（使用 ```svg 代码块），不要只描述画面，也不要用 Markdown 表格或 ASCII 艺术代替图像。要求：使用 viewBox（如 0 0 800 600），构图简洁、色彩协调；如需文字，使用常见中文字体（sans-serif），确保文字不超出画布；不要引用外部图片、外部字体或脚本。界面会自动把 SVG 代码块渲染成图片，并支持保存为 PNG。若用户只是追问或与图像无关，则正常回答。';
 
   const DEFAULT_SETTINGS = {
@@ -44,6 +68,7 @@
 
   const ICON = {
     wallet: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 015.5 5H18a2 2 0 012 2v11a2 2 0 01-2 2H5.5A2.5 2.5 0 013 17.5z"/><path d="M3 8h15"/><path d="M16 12.5h4v3h-4a1.5 1.5 0 010-3z"/></svg>',
+    alert: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
     stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>',
     spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l1.9 5.1 5.1 1.9-5.1 1.9L12 16.5l-1.9-5.1L5 9.5l5.1-1.9L12 2.5z"/></svg>',
@@ -68,6 +93,7 @@
     appInfo: { versionName: '1.0.0', versionCode: 1, packageName: 'com.dafeiyu.app' },
     keyInfo: { hasKey: false, mask: '' },
     balance: { status: 'idle', data: null, message: '', at: 0 },
+    balanceSilent: false,
     attachments: [],
     pickPending: false,
     streaming: null,
@@ -111,6 +137,69 @@
   function todayKey(ts) { const d = new Date(ts); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
   function hostOf(url) {
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return String(url || ''); }
+  }
+  function beijingParts(ts) {
+    const d = new Date((Number(ts) || Date.now()) + 8 * 3600 * 1000);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), wd: d.getUTCDay() };
+  }
+  function isPeakTime(ts) {
+    const p = beijingParts(ts);
+    if (p.wd === 0 || p.wd === 6) return false;
+    const key = p.y + '-' + pad2(p.m) + '-' + pad2(p.d);
+    if (HOLIDAYS_CN.has(key)) return false;
+    return (p.h >= 9 && p.h < 12) || (p.h >= 14 && p.h < 18);
+  }
+  function computeTurnCost(model, usage, startedAt) {
+    if (!usage) return null;
+    const key = MODEL_PRICES[model] ? model : 'deepseek-flash';
+    const peak = isPeakTime(startedAt);
+    const p = MODEL_PRICES[key][peak ? 'peak' : 'offpeak'];
+    const inputMiss = Number(usage.input_tokens) || 0;
+    const cacheHit = Number(usage.cache_read_input_tokens) || 0;
+    const cacheCreate = Number(usage.cache_creation_input_tokens) || 0;
+    const output = Number(usage.output_tokens) || 0;
+    const yuan = ((inputMiss + cacheCreate) * p.cacheMiss + cacheHit * p.cacheHit + output * p.output) / 1e6;
+    return { yuan: yuan, tier: peak ? 'peak' : 'offpeak', model: key, inputMiss: inputMiss, cacheHit: cacheHit, output: output };
+  }
+  function fmtCost(v) {
+    const n = Number(v) || 0;
+    if (n >= 0.01) return '¥' + n.toFixed(4);
+    if (n > 0) return '¥' + n.toFixed(6);
+    return '¥0.0000';
+  }
+  function latestContextTokens(conv) {
+    if (!conv || !Array.isArray(conv.messages)) return 0;
+    for (let i = conv.messages.length - 1; i >= 0; i--) {
+      const m = conv.messages[i];
+      if (m && m.role === 'assistant' && m.meta && typeof m.meta.contextTokens === 'number') return m.meta.contextTokens;
+    }
+    return 0;
+  }
+  function isLowBalance() {
+    const b = state.balance;
+    if (!b || !b.data || !Array.isArray(b.data.balances)) return false;
+    const cny = b.data.balances.find(x => x && x.currency === 'CNY');
+    if (cny) { const n = Number(cny.total); return isFinite(n) && n < 5; }
+    const usd = b.data.balances.find(x => x && x.currency === 'USD');
+    if (usd) { const n = Number(usd.total); return isFinite(n) && n < 0.7; }
+    return false;
+  }
+  function updateReminders() {
+    if (!els.reminders) return;
+    const conv = activeConv();
+    const ctx = conv ? latestContextTokens(conv) : 0;
+    const showCtx = ctx > CONTEXT_LIMIT * CONTEXT_WARN_RATIO;
+    const showBal = isLowBalance();
+    let html = '';
+    if (showBal) html += '<div class="reminder" role="status">' + ICON.alert + '<span>大白饭要吃完啦</span></div>';
+    if (showCtx) html += '<div class="reminder" role="status">' + ICON.alert + '<span>上下文有点长了，接下来的对话会很贵喔</span></div>';
+    els.reminders.innerHTML = html;
+    els.reminders.hidden = !html;
+  }
+  function checkBalanceAfterTurn() {
+    if (!state.keyInfo.hasKey) return;
+    if (state.balance.status === 'loading') return;
+    fetchBalance(false, true);
   }
   function toast(msg, ms) {
     if (!els.toast) return;
@@ -171,7 +260,10 @@
     applyTheme();
     renderAll();
     if (!state.keyInfo.hasKey) setTimeout(showOnboarding, 200);
-    else setTimeout(maybeAutoUpdate, 700);
+    else {
+      setTimeout(maybeAutoUpdate, 700);
+      setTimeout(checkBalanceAfterTurn, 1200);
+    }
   }
 
   function cacheEls() {
@@ -181,7 +273,7 @@
       btnAttach: $('btnAttach'), btnMenu: $('btnMenu'), btnNewChatTop: $('btnNewChatTop'),
       modelPill: $('modelPill'), modelPillName: $('modelPillName'), compatHint: $('compatHint'),
       updateBanner: $('updateBanner'), updateBannerText: $('updateBannerText'), btnUpdateBanner: $('btnUpdateBanner'),
-      btnScrollBottom: $('btnScrollBottom'), drawer: $('drawer'), drawerScrim: $('drawerScrim'),
+      btnScrollBottom: $('btnScrollBottom'), reminders: $('reminders'), drawer: $('drawer'), drawerScrim: $('drawerScrim'),
       btnDrawerClose: $('btnDrawerClose'), btnNewChat: $('btnNewChat'), convSearch: $('convSearch'),
       convList: $('convList'), drawerFoot: $('drawerFoot'), settingsPage: $('settingsPage'),
       settingsBody: $('settingsBody'), btnSettingsBack: $('btnSettingsBack'), btnSettingsDone: $('btnSettingsDone'),
@@ -532,12 +624,13 @@
     }
     return { value: value, detail: detail, badge: badge, when: when };
   }
-  function fetchBalance(manual) {
+  function fetchBalance(manual, silent) {
     if (!state.keyInfo.hasKey) {
       if (manual) { toast('请先填写 API Key'); openKeyModal(); }
       return;
     }
     if (state.balance.status === 'loading') return;
+    state.balanceSilent = !!silent;
     state.balance.status = 'loading';
     state.balance.message = '';
     refreshSettingsView(true);
@@ -547,6 +640,7 @@
       state.balance.message = '无法发起查询：' + (e && e.message ? e.message : e);
       state.balance.at = now();
       refreshSettingsView(true);
+      if (!silent) toast('余额查询失败：' + state.balance.message);
     }
   }
 
@@ -710,6 +804,7 @@
     renderAttachRow();
     autoGrowInput();
     updateSendButton();
+    updateReminders();
   }
   function pickImageFlow() {
     if (state.pickPending) return;
@@ -937,6 +1032,16 @@
         (isLast ? '<button class="act-btn" type="button" data-act="regen">' + ICON.refresh + '<span>重新生成</span></button>' : '') +
         '</div>';
     }
+    if (!streaming && meta.cost && typeof meta.cost.yuan === 'number') {
+      const c = meta.cost;
+      const detail = '按 DeepSeek 官网定价估算（' + (c.tier === 'peak' ? '高峰时段' : '空闲时段') + '）' +
+        ' · 输入未命中 ' + (c.inputMiss || 0) + ' tokens' +
+        ' · 缓存命中 ' + (c.cacheHit || 0) + ' tokens' +
+        ' · 输出 ' + (c.output || 0) + ' tokens' +
+        (c.model ? ' · ' + c.model : '');
+      html += '<div class="turn-cost" title="' + escAttr(detail) + '">本次花费约 <b>' + fmtCost(c.yuan) + '</b>' +
+        '<span class="turn-cost-tier">' + (c.tier === 'peak' ? '高峰时段' : '空闲时段') + '</span></div>';
+    }
     return html;
   }
 
@@ -959,6 +1064,9 @@
     const near = isNearBottom();
     let html = '';
     conv.messages.forEach((m, i) => {
+      if (m && m.role === 'assistant' && m.meta && m.meta.usage && !m.meta.cost) {
+        m.meta.cost = computeTurnCost(m.meta.model || 'deepseek-flash', m.meta.usage, m.meta.startedAt);
+      }
       html += renderMessage(m, i, conv, i === conv.messages.length - 1);
     });
     els.messages.innerHTML = html;
@@ -1176,6 +1284,8 @@
     meta.stopReason = st.stopReason || '';
     meta.usage = st.usage || null;
     meta.model = st.apiModel || meta.model;
+    if (st.startInputTokens > 0) meta.contextTokens = st.startInputTokens;
+    if (meta.usage) meta.cost = computeTurnCost(meta.model || 'deepseek-flash', meta.usage, st.startedAt || meta.startedAt);
     if (st.thinkStart || st.textStart) {
       meta.thinkMs = Math.max(0, (st.textStart || now()) - st.startedAt);
     } else {
@@ -1207,6 +1317,7 @@
     if (conv && state.activeId === conv.id) renderChat(false);
     renderDrawer();
     updateComposer();
+    if (!stopped && !meta.error) checkBalanceAfterTurn();
   }
 
   function failStream(st, message) {
@@ -1230,7 +1341,15 @@
     try { data = dataStr ? JSON.parse(dataStr) : null; } catch (e) { data = null; }
     switch (type) {
       case 'message_start':
-        if (data && data.message) st.apiModel = data.message.model || st.apiModel;
+        if (data && data.message) {
+          st.apiModel = data.message.model || st.apiModel;
+          const su = data.message.usage;
+          if (su) {
+            st.startInputTokens = (Number(su.input_tokens) || 0)
+              + (Number(su.cache_read_input_tokens) || 0)
+              + (Number(su.cache_creation_input_tokens) || 0);
+          }
+        }
         break;
       case 'content_block_start': {
         if (!data) break;
@@ -1906,9 +2025,12 @@
     res = res || {};
     const at = now();
     if (res.ok) state.balance = { status: 'ok', data: res, message: '', at: at };
-    else state.balance = { status: 'error', data: null, message: res.message || '查询失败', at: at };
+    else state.balance = { status: 'error', data: state.balance ? state.balance.data : null, message: res.message || '查询失败', at: at };
+    const silent = state.balanceSilent;
+    state.balanceSilent = false;
     if (state.settingsOpen) refreshSettingsView(true);
-    if (!res.ok) toast('余额查询失败：' + (res.message || '未知错误'));
+    updateReminders();
+    if (!res.ok && !silent) toast('余额查询失败：' + (res.message || '未知错误'));
   };
 
   window.__onImagePicked = function (obj) {

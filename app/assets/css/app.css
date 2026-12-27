@@ -210,6 +210,9 @@ svg { display: block; }
 .svg-code { margin: 0; padding: 10px 12px; background: #04070e; color: #dde7f8; font-size: 11px; line-height: 1.55; overflow-x: auto; white-space: pre; font-family: Consolas, monospace; }
 
 .actions { display: flex; align-items: center; gap: 12px; margin-top: 7px; padding: 0 0 2px; }
+.turn-cost { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+.turn-cost b { color: var(--text-2); font-weight: 650; font-family: Consolas, monospace; }
+.turn-cost-tier { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line-soft); font-size: 9px; color: var(--muted); white-space: nowrap; }
 .act-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 5px 3px; cursor: pointer; }
 .act-btn:active { color: var(--text); }
 .act-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -251,6 +254,9 @@ svg { display: block; }
 .send:disabled { opacity: .38; box-shadow: none; }
 .send.stop { background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); box-shadow: none; opacity: 1; }
 .compat-hint { flex: none; padding: 0 16px 5px; text-align: center; font-size: 10.5px; color: var(--muted); }
+.reminders { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 6px 12px 0; }
+.reminder { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(153,128,246,.38); background: rgba(153,128,246,.10); color: #9980F6; font-size: 11.5px; font-weight: 650; line-height: 1.45; }
+.reminder svg { width: 14px; height: 14px; flex: none; color: #9980F6; }
 .foot { text-align: center; font-size: 9.5px; color: var(--foot); margin-top: 6px; }
 .attach-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }
 .attach-row::-webkit-scrollbar { display: none; }

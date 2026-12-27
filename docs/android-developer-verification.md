@@ -1,6 +1,6 @@
 # Android 开发者验证 · 有限范围分发（Limited Distribution）办理指南
 
-> 适用：大肥鱼 v1.1.0（`com.dafeiyu.app`）。资料核对日期：2026-12-25。
+> 适用：大肥鱼 v1.2.0（`com.dafeiyu.app`）。资料核对日期：2026-12-27。
 > 官方文档：[有限分发账号指南](https://developer.android.com/developer-verification/guides/limited-distribution?hl=zh-cn) · [常见问题](https://developer.android.com/developer-verification/guides/faq?hl=zh-cn) · [开发者管理中心](https://android.google.com/developerconsole/developers?hl=zh-cn)
 
 ## 先说结论
@@ -17,7 +17,7 @@
 4. **联系邮箱**（仅供 Google 联系，不公开）。
 5. 能稳定访问 Google 的网络，以及 Chrome/Edge 浏览器。
 
-## 大肥鱼 v1.1.0 登记资料卡（可直接复制）
+## 大肥鱼 v1.2.0 登记资料卡（可直接复制）
 
 | 字段 | 值 |
 |---|---|
@@ -26,9 +26,9 @@
 | 应用签名密钥 SHA-256 证书指纹 | `49fae2fd46a1b2a0693a85055118fcf1716fdf2fd7719da76da73a4fe31eedfe` |
 | 签名证书 DN | `CN=DaFeiYu, OU=Personal, O=DaFeiYu, L=Beijing, ST=Beijing, C=CN` |
 | 签名证书 SHA-1（如页面要求） | `2951a0b96ddba4e78b6b1430bdfc9f600e492626` |
-| 版本 | `1.1.0`（versionCode `2`） |
-| APK SHA-256 | `1425b3e00887557b724fbbf8a2e1a63aa7243a91f2a8a63418d1ab4ca1c61a87` |
-| 发布 APK | <https://github.com/zlk555/dafeiyu-updates/releases/download/v1.1.0/dafeiyu-1.1.0.apk> |
+| 版本 | `1.2.0`（versionCode `3`） |
+| APK SHA-256 | `06d8bdc733d457589abd170d0f0804f04ff48fcc6336a42ed18e39f81931c31a` |
+| 发布 APK | <https://github.com/zlk555/dafeiyu-updates/releases/download/v1.2.0/dafeiyu-1.2.0.apk> |
 | 源码 | <https://github.com/zlk555/dafeiyu> |
 
 > 指纹必须是**同一个小写十六进制、不带冒号**的 SHA-256；不要填成 APK 的 SHA-256（两者不同，上面已分别列出）。

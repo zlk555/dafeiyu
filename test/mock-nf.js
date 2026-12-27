@@ -85,10 +85,15 @@
     messages: [{ role: 'user', ts: now - 8000, content: [{ type: 'text', text: '介绍一下 DeepSeek 的联网搜索能力' }] }]
   };
 
+  const REMIND_CONV = JSON.parse(JSON.stringify(DEMO_CONV));
+  REMIND_CONV.id = 'c_remind';
+  REMIND_CONV.messages[1].meta.contextTokens = 600000;
+
   let keyInfo = { hasKey: scene !== 'onboard', mask: 'sk-••••••••••••••••9f3a' };
   let conversations = [];
   if (scene === 'svg') conversations = [SVG_CONV];
   else if (scene === 'stream' || scene === 'stream-svg') conversations = [STREAM_CONV];
+  else if (scene === 'remind') conversations = [REMIND_CONV];
   else if (scene === 'empty' || scene === 'onboard' || scene === 'settings' || scene === 'model' || scene === 'update' || scene === 'api') conversations = [];
   else conversations = [DEMO_CONV];
 
@@ -154,7 +159,7 @@
       later(function () {
         if (window.__onBalance) window.__onBalance({
           ok: true, isAvailable: true, latency: 180,
-          balances: [{ currency: 'CNY', total: '12.34', granted: '2.34', toppedUp: '10.00' }]
+          balances: [{ currency: 'CNY', total: scene === 'remind' ? '3.20' : '12.34', granted: '2.34', toppedUp: '10.00' }]
         });
       }, 250);
     },
