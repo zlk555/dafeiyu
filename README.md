@@ -84,13 +84,13 @@
 
 ```json
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
-  "apkUrl": "https://github.com/<owner>/<repo>/releases/download/v1.1.0/dafeiyu-1.1.0.apk",
+  "versionCode": 3,
+  "versionName": "1.2.0",
+  "apkUrl": "https://github.com/<owner>/<repo>/releases/download/v1.2.0/dafeiyu-1.2.0.apk",
   "sha256": "64位小写十六进制 SHA-256",
-  "size": 592090,
+  "size": 600282,
   "changelog": ["新增：...", "修复：..."],
-  "publishedAt": "2026-12-24"
+  "publishedAt": "2026-12-27"
 }
 ```
 
@@ -101,17 +101,17 @@
 1. 改版本号并重新打包（`versionCode` 必须严格递增；签名必须保持同一把密钥）：
 
    ```bash
-   KS_PASS=你的口令 VERSION_CODE=2 VERSION_NAME=1.1.0 bash scripts/build.sh
+   KS_PASS=你的口令 VERSION_CODE=3 VERSION_NAME=1.2.0 bash scripts/build.sh
    ```
 
-2. 在更新仓库 `zlk555/dafeiyu-updates` 的 GitHub Releases 创建 tag `v1.1.0`，上传 `build/dafeiyu-1.1.0.apk`。
+2. 在更新仓库 `zlk555/dafeiyu-updates` 的 GitHub Releases 创建 tag `v1.2.0`，上传 `build/dafeiyu-1.2.0.apk`。
 3. 生成新的 `update.json`：
 
    ```bash
    python scripts/make_update_json.py \
-     --apk build/dafeiyu-1.1.0.apk \
-     --version-code 2 --version-name 1.1.0 \
-     --apk-url https://github.com/zlk555/dafeiyu-updates/releases/download/v1.1.0/dafeiyu-1.1.0.apk \
+     --apk build/dafeiyu-1.2.0.apk \
+     --version-code 3 --version-name 1.2.0 \
+     --apk-url https://github.com/zlk555/dafeiyu-updates/releases/download/v1.2.0/dafeiyu-1.2.0.apk \
      --changelog "新增：..." --changelog "修复：..." \
      --out github/update.json
    ```
